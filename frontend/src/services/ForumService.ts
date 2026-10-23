@@ -2,7 +2,8 @@
  * Serviço para API do Fórum
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// Mesma origem do Worker (fetch relativo, sem CORS), como os demais services.
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
 // ================ TIPOS ================
 

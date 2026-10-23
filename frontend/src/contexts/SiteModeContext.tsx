@@ -21,24 +21,49 @@ const SiteModeContext = createContext<SiteModeContextType | undefined>(undefined
 const STORAGE_KEY = "cm-site-mode";
 
 export const SiteModeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [mode, setModeState] = useState<SiteMode>("biblioteca");
+  const [mode, setModeState] = useState<SiteMode>(() => {
+    // Acesso direto a uma rota /academico já entra no modo acadêmico
+    if (window.location.pathname.startsWith("/academico")) {
+      return "academico";
+    }
+    // Recupera o modo salvo no localStorage
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === "biblioteca" || saved === "academico") {
+        return saved;
+      }
+    } catch {
+      // localStorage indisponível (modo privado etc.)
+    }
+    return "biblioteca";
+  });
 
   useEffect(() => {
-    // Modo acadêmico temporariamente desativado em produção.
-    document.documentElement.classList.add("mode-biblioteca");
-    document.documentElement.classList.remove("mode-academico");
+    // Salva o modo no localStorage
+    try {
+      localStorage.setItem(STORAGE_KEY, mode);
+    } catch {
+      // localStorage indisponível (modo privado etc.)
+    }
+
+    // Adiciona classe no document para estilos globais
+    if (mode === "academico") {
+      document.documentElement.classList.add("mode-academico");
+      document.documentElement.classList.remove("mode-biblioteca");
+    } else {
+      document.documentElement.classList.add("mode-biblioteca");
+      document.documentElement.classList.remove("mode-academico");
+    }
     
     logger.log(`🔵 [SiteMode] Modo alterado para: ${mode}`);
   }, [mode]);
 
   const setMode = (newMode: SiteMode) => {
-    if (newMode === "biblioteca") {
-      setModeState("biblioteca");
-    }
+    setModeState(newMode);
   };
 
   const toggleMode = () => {
-    // Alternância desativada enquanto somente o modo biblioteca estiver em produção.
+    setModeState((prev) => (prev === "biblioteca" ? "academico" : "biblioteca"));
   };
 
   return (
