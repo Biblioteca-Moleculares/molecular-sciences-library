@@ -369,10 +369,13 @@ export async function searchDisciplines(c: Ctx) {
     });
     return c.json(
       rows.map((row) => ({
+        id: row.id,
         codigo: row.codigo,
         nome: row.nome,
         unidade: row.unidade,
-        campus: row.campus
+        campus: row.campus,
+        creditos_aula: row.creditos_aula,
+        creditos_trabalho: row.creditos_trabalho
       }))
     );
   } catch (_error) {

@@ -2,7 +2,7 @@ import { useRef, useMemo, useCallback, useEffect } from "react";
 import { logger } from "@/utils/logger";
 import { toast } from "sonner";
 import { exportGradeToPDF } from "@/utils/pdfExport";
-import { useGrade, GradeSlot } from "@/hooks/useGrade";
+import { useGrade, GradeSlot, computeTimeRange } from "@/hooks/useGrade";
 import { useDisciplineList } from "@/hooks/useDisciplineList";
 import { useCombinations } from "@/hooks/useCombinations";
 import { useDisciplineSlots } from "@/features/grade/hooks/useDisciplineSlots";
@@ -17,7 +17,6 @@ export function useGradePageLogic() {
     schedules,
     activeScheduleId,
     gradeSlots,
-    timeRange,
     isLoading,
     isSaving,
     error,
@@ -252,6 +251,9 @@ export function useGradePageLogic() {
           }))
         };
         handleAddDiscipline(disciplineWithClasses);
+        if (disciplineWithClasses.classes.length === 0) {
+          toast.info(`${disciplineWithClasses.codigo} não tem turmas com horário cadastradas no Júpiter, então não aparece na grade.`);
+        }
       }
     } catch (error) {
       logger.error('Erro ao carregar turmas:', error);
@@ -325,6 +327,9 @@ export function useGradePageLogic() {
     }
     return [...gradeSlots, ...disciplineSlots];
   }, [showCombinationPreview, previewSlots, gradeSlots, disciplineSlots]);
+
+  // Janela de horários ajustada ao que está sendo exibido (inclui as disciplinas da lista)
+  const timeRange = useMemo(() => computeTimeRange(displaySlots), [displaySlots]);
 
   // Créditos a exibir
   const displayCredits = useMemo(() => {

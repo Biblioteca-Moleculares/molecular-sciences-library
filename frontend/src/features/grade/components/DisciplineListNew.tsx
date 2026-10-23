@@ -138,6 +138,13 @@ export function DisciplineListNew({
                       >
                         T{selectedClass.codigo_turma?.substring(4)}
                       </span>
+                    ) : discipline.classes.length === 0 ? (
+                      <span
+                        className="text-[10px] px-1.5 py-px rounded font-semibold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                        title="Sem turmas com horário cadastradas no Júpiter"
+                      >
+                        Sem horário
+                      </span>
                     ) : null}
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate mb-0 mt-0.5">

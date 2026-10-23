@@ -409,41 +409,10 @@ export function useGrade() {
   // ================ CÁLCULOS DE EXIBIÇÃO ================
 
   // Calcula o range de horários necessário (07:00 - 23:00 adaptável)
-  const timeRange = useMemo(() => {
-    // Ajusta a janela de horários ao conteúdo: começa "aberta" e encolhe
-    // até o intervalo realmente usado, com 1h de folga acima/abaixo.
-    let minHour = 24;
-    let maxHour = 0;
-
-    const consider = (schedule: { horario_inicio: string; horario_fim: string }) => {
-      const startHour = parseInt(schedule.horario_inicio.split(':')[0]);
-      const endMinutes = parseInt(schedule.horario_fim.split(':')[0]) * 60
-        + parseInt(schedule.horario_fim.split(':')[1] || '0');
-      const endHour = Math.ceil(endMinutes / 60);
-      if (startHour < minHour) minHour = startHour;
-      if (endHour > maxHour) maxHour = endHour;
-    };
-
-    classes.forEach(cls => cls.schedules?.forEach(consider));
-    customDisciplines.forEach(disc => disc.schedules?.forEach(consider));
-
-    if (minHour > maxHour) {
-      // Grade vazia: janela padrão enxuta
-      minHour = 7;
-      maxHour = 19;
-    } else {
-      // Folga de 1h, mantida dentro de um limite razoável
-      minHour = Math.max(6, minHour - 1);
-      maxHour = Math.min(23, maxHour + 1);
-    }
-
-    const hours: string[] = [];
-    for (let h = minHour; h <= maxHour; h++) {
-      hours.push(`${h.toString().padStart(2, '0')}:00`);
-    }
-
-    return { minHour, maxHour, hours };
-  }, [classes, customDisciplines]);
+  const timeRange = useMemo(() => computeTimeRange([
+    ...classes.flatMap(cls => cls.schedules ?? []),
+    ...customDisciplines.flatMap(disc => disc.schedules ?? [])
+  ]), [classes, customDisciplines]);
 
   // Converte turmas para slots de exibição (SEM disciplinas customizadas - elas vão via lista)
   const gradeSlots = useMemo((): GradeSlot[] => {
@@ -574,3 +543,40 @@ export function useGrade() {
 }
 
 export default useGrade;
+
+/**
+ * Ajusta a janela de horários da grade ao conteúdo: começa "aberta" e encolhe
+ * até o intervalo realmente usado, com 1h de folga acima/abaixo.
+ */
+export function computeTimeRange(
+  schedules: Array<{ horario_inicio: string; horario_fim: string }>
+): { minHour: number; maxHour: number; hours: string[] } {
+  let minHour = 24;
+  let maxHour = 0;
+
+  schedules.forEach(schedule => {
+    const startHour = parseInt(schedule.horario_inicio.split(':')[0]);
+    const endMinutes = parseInt(schedule.horario_fim.split(':')[0]) * 60
+      + parseInt(schedule.horario_fim.split(':')[1] || '0');
+    const endHour = Math.ceil(endMinutes / 60);
+    if (startHour < minHour) minHour = startHour;
+    if (endHour > maxHour) maxHour = endHour;
+  });
+
+  if (minHour > maxHour) {
+    // Grade vazia: janela padrão enxuta
+    minHour = 7;
+    maxHour = 19;
+  } else {
+    // Folga de 1h, mantida dentro de um limite razoável
+    minHour = Math.max(6, minHour - 1);
+    maxHour = Math.min(23, maxHour + 1);
+  }
+
+  const hours: string[] = [];
+  for (let h = minHour; h <= maxHour; h++) {
+    hours.push(`${h.toString().padStart(2, '0')}:00`);
+  }
+
+  return { minHour, maxHour, hours };
+}
